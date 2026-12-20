@@ -1,0 +1,99 @@
+name: Symfony package and native HTTP qualification
+on:
+  push:
+    branches: [main, integration/symfony-runtime-20261221]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer validate --strict && composer install --no-interaction --prefer-dist && composer test
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - name: Wait for the exact combined runtime qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 180); do
+            state="$(gh api repos/Tensekai/Tensekai/actions/runs/50644063467 --jq .status)"
+            [ "$state" != completed ] || break
+            sleep 30
+          done
+          gh api repos/Tensekai/Tensekai/actions/runs/50644063467 | jq -e '.head_sha == "1d4c3336212e7c58494986cb5f1858441d8c5313" and .conclusion == "success"'
+      - uses: actions/checkout@v4
+        with:
+          repository: Tensekai/Tensekai
+          ref: 1d4c3336212e7c58494986cb5f1858441d8c5313
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: _adapter
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          repository: Tensekai/Tensekai
+          run-id: 50644063467
+          name: consolidated-core
+          path: runtime
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          repository: Tensekai/Tensekai
+          run-id: 49757377160
+          name: tensei-z27-dispatch
+          path: pinned
+          github-token: ${{ github.token }}
+      - name: Resolve runtime and install identical Symfony dependency lock
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update
+          bash scripts/ci-noble-libpq.sh
+          sudo apt-get install -y libxml2-dev libssl-dev libcurl4-openssl-dev libonig-dev libicu-dev libpq-dev libzip-dev libjpeg-dev libpng-dev libfreetype6-dev libsodium-dev libsqlite3-dev zlib1g-dev wrk
+          test "$(cat runtime/core-sha.txt)" = "$(git rev-parse HEAD)"
+          (cd runtime && sha256sum -c SHA256SUMS)
+          chmod +x runtime/phrunner runtime/php
+          mkdir -p "$RUNNER_TEMP/framework-vendor" results
+          dir="$RUNNER_TEMP/framework-vendor"
+          printf '%s\n' '{"name":"saker/competitive-fixture","require":{"symfony/framework-bundle":"8.2.1"},"config":{"platform":{"php":"8.5.13"}}}' > "$dir/composer.json"
+          cp pinned/composer.lock "$dir/composer.lock"
+          cp "$dir/composer.lock" results/baseline.lock
+          runtime/php -n "$(command -v composer)" --working-dir="$dir" config repositories.adapter path "$PWD/_adapter"
+          runtime/php -n "$(command -v composer)" --working-dir="$dir" require 'tensekai/adapter-symfony:@dev' --no-update --no-interaction
+          runtime/php -n "$(command -v composer)" --working-dir="$dir" update tensekai/adapter-symfony --no-dev --no-interaction --no-scripts --no-plugins --prefer-dist
+          cp "$dir/composer.lock" results/package.lock
+          python3 - <<'PY'
+          import json,pathlib
+          def deps(p):
+              return {x['name']:(x['version'],x.get('source'),x.get('dist')) for x in json.loads(pathlib.Path(p).read_text())['packages']}
+          a,b=deps('results/baseline.lock'),deps('results/package.lock')
+          assert set(b)==set(a)|{'tensekai/adapter-symfony'}
+          assert all(b[k]==v for k,v in a.items())
+          PY
+          python3 tests/symfony_native_lifecycle.py --vendor "$dir/vendor" --export-app "$RUNNER_TEMP/framework-app" --output results/fixture
+          diff -qr "$RUNNER_TEMP/framework-app/vendor/tensekai/adapter-symfony/src" _adapter/src
+          python3 _adapter/tests/use-package.py "$RUNNER_TEMP/framework-app"
+          python3 benchmarks/competitive_suite.py symfony "$RUNNER_TEMP/suite.json"
+      - name: Native production HTTP, isolation, K128 and drain
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          SAKER_ISEKAI_ADAPTIVE=0 TENSEKAI_TEST_CORE_DEFAULT=1 timeout 500s python3 -u experiments/isekai-tsrm/framework-client.py runtime/phrunner runtime/php "$RUNNER_TEMP/framework-app" "$RUNNER_TEMP/suite.json" symfony results/round-robin --tracing | tee results/round-robin.log
+          grep -q 'ISEKAI_FRAMEWORK_GATE_OK symfony fixed32 boots=32' results/round-robin.log
+          env -u SAKER_ISEKAI_ADAPTIVE ISEKAI_HOT_DEFAULT_GATE=1 TENSEKAI_TEST_CORE_DEFAULT=1 timeout 500s python3 -u experiments/isekai-tsrm/framework-client.py runtime/phrunner runtime/php "$RUNNER_TEMP/framework-app" "$RUNNER_TEMP/suite.json" symfony results/hot --tracing | tee results/hot.log
+          grep -q 'ISEKAI_FRAMEWORK_GATE_OK symfony fixed32 boots=1' results/hot.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: symfony-production-qualification
+          path: results
