@@ -1,0 +1,19 @@
+{
+  "name": "tensekai/adapter-symfony",
+  "description": "Tensekai Symfony 8.2 integration",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.5",
+    "symfony/framework-bundle": "8.2.*",
+    "symfony/http-foundation": "8.2.*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Tensekai\\Adapters\\Symfony\\": "src/"
+    }
+  },
+  "scripts": {
+    "test": "@php tests/fallback.php"
+  }
+}
