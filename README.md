@@ -11,3 +11,17 @@ if (\Tensekai\Adapters\Symfony\Symfony::serve(static fn () => new \App\Kernel('p
 Keep the normal Symfony front controller for Classic. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. Use Classic for stateful sessions, multipart uploads and streamed/binary responses. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
 
 The lifecycle derives from the verified bundled Symfony callback in the Tensekai core (MIT). The package CI checks real HTTP identity, cookies, headers, and repeatable world reuse; the standalone canonical probe is a separately labeled benchmark reference rather than a production server substitute.
+
+## Compile routes at deploy time
+
+Run `APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup` in the staged
+release with an empty cache before qualifying or activating the new generation.
+Symfony writes its compiled matcher and generator to the configured build
+directory. The adapter uses the application kernel with the same environment
+and debug setting, and Symfony loads the compiled routes through its normal
+router.
+
+Keep the generated files with the release and warm them again for each new
+release or cache configuration. The optional neutral-service prewarm for Isekai
+can load the matcher during boot. Deployment cache generation remains the
+responsibility of Symfony's console.

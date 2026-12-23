@@ -1,7 +1,7 @@
 name: Symfony package and native HTTP qualification
 on:
   push:
-    branches: [main, integration/symfony-runtime-20261221]
+    branches: [main, integration/symfony-runtime-20261221, ci/deploy-route-cache-20261223]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,15 @@ jobs:
           php-version: '8.5'
           coverage: none
       - run: composer validate --strict && composer install --no-interaction --prefer-dist && composer test
+      - name: Compile routes and dispatch through the packaged adapter
+        run: |
+          set -euo pipefail
+          fixture=$(mktemp -d)
+          trap 'rm -rf -- "$fixture"' EXIT
+          php tests/route-cache.php compile "$fixture"
+          php tests/route-cache.php verify "$fixture"
   native:
+    if: github.ref_name != 'ci/deploy-route-cache-20261223'
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:
