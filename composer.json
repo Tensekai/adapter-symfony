@@ -8,6 +8,9 @@
     "symfony/framework-bundle": "8.2.*",
     "symfony/http-foundation": "8.2.*"
   },
+  "require-dev": {
+    "symfony/console": "8.2.*"
+  },
   "autoload": {
     "psr-4": {
       "Tensekai\\Adapters\\Symfony\\": "src/"

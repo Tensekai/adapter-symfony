@@ -1,7 +1,7 @@
 name: Symfony package and native HTTP qualification
 on:
   push:
-    branches: [main, integration/symfony-runtime-20261221, ci/deploy-route-cache-20261223]
+    branches: [main, integration/symfony-runtime-20261221, ci/deploy-console-dependency-20261223]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
           php tests/route-cache.php compile "$fixture"
           php tests/route-cache.php verify "$fixture"
   native:
-    if: github.ref_name != 'ci/deploy-route-cache-20261223'
+    if: github.ref_name != 'ci/deploy-console-dependency-20261223'
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:
