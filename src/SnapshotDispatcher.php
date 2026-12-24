@@ -30,13 +30,34 @@ final class SnapshotDispatcher
             $before=$resetCount ? $resetCount() : 0;$t=hrtime(true);
         }
         $response=$kernel->handle($request);
-        if($detail){$handle=hrtime(true)-$t;$t=hrtime(true);}
-        $kernel->terminate($request,$response);
-        if($detail){$terminate=hrtime(true)-$t;$resets=$resetCount ? $resetCount()-$before : 0;}
-        $content=$response->getContent();
-        if(!is_string($content))throw new \RuntimeException('Streaming unsupported');
-        $out=[];
-        foreach($response->headers->all() as $name=>$values)foreach($values as $value)$out[]=[$name,$value];
+        if($detail)$handle=hrtime(true)-$t;
+        $streamed=false;
+        try {
+            if(!is_string($response->getContent())){
+                if(!function_exists('tensekai_snapshot_stream'))throw new \RuntimeException('Streaming unsupported');
+                if($request->isMethod('HEAD')||in_array($response->getStatusCode(),[204,205,304],true)){
+                    $content='';
+                }else{
+                    $out=[];
+                    foreach($response->headers->all() as $name=>$values)foreach($values as $value)$out[]=[$name,$value];
+                    $streamed=true;
+                    $ok=\tensekai_snapshot_stream($response->getStatusCode(),$out,static fn()=>$response->sendContent());
+                    $content='';
+                    if(!$ok)$out=[];
+                }
+            }
+        } finally {
+            if($detail)$t=hrtime(true);
+            $kernel->terminate($request,$response);
+            if($detail){$terminate=hrtime(true)-$t;$resets=$resetCount ? $resetCount()-$before : 0;}
+        }
+        if($streamed&&!$ok)return [500,[],''];
+        if(!$streamed){
+            $content=$response->getContent();
+            if(!is_string($content))$content='';
+            $out=[];
+            foreach($response->headers->all() as $name=>$values)foreach($values as $value)$out[]=[$name,$value];
+        }
         return $detail?[$response->getStatusCode(),$out,$content,[$handle,$terminate,$resets]]:[$response->getStatusCode(),$out,$content];
     }
 }
