@@ -71,6 +71,32 @@ final class Symfony
     /** Warm mode requires audited kernel.reset services and application reset hook. */
     public static function serve(callable $factory, ?callable $reset = null): bool
     {
+        if (getenv('TENSEKAI_RUNTIME_MODE', true) !== 'classic'
+            && function_exists('tensekai_snapshot_registration')
+            && (new \ReflectionFunction('tensekai_snapshot_registration'))->isInternal()
+            && function_exists('tensekai_snapshot_register')
+            && (new \ReflectionFunction('tensekai_snapshot_register'))->isInternal()
+            && \tensekai_snapshot_registration()) {
+            $kernel = $factory();
+            if (!$kernel instanceof Kernel) throw new \UnexpectedValueException('Expected a Symfony kernel from bootstrap');
+            if (class_exists(\Symfony\Component\Runtime\SymfonyRuntime::class) && get_error_handler() === null)
+                \Symfony\Component\ErrorHandler\ErrorHandler::register(null, false);
+            $kernel->boot();
+            $container = $kernel->getContainer();
+            if ($container->get('request_stack')->getCurrentRequest() !== null)
+                throw new \RuntimeException('Snapshot bootstrap requires a neutral request stack');
+            if ($container->has('router')) $container->get('router')->getMatcher();
+            foreach ([ArgumentMetadataFactory::class, \Symfony\Component\HttpFoundation\JsonResponse::class] as $metadataClass)
+                (new \ReflectionClass($metadataClass))->getStaticProperties();
+            if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,array $server) use ($kernel,$reset): array {
+                try { return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server); }
+                finally {
+                    try { if ($reset !== null) $reset($kernel); }
+                    finally { $kernel->boot(); }
+                }
+            })) throw new \RuntimeException('Snapshot registration failed');
+            return true;
+        }
         if (!Http::available()) return false;
         $warm = true;
         $nativeWarm = Http::nativeWarm();
