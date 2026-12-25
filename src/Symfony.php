@@ -88,7 +88,15 @@ final class Symfony
             if ($container->has('router')) $container->get('router')->getMatcher();
             foreach ([ArgumentMetadataFactory::class, \Symfony\Component\HttpFoundation\JsonResponse::class] as $metadataClass)
                 (new \ReflectionClass($metadataClass))->getStaticProperties();
-            if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,array $server) use ($kernel,$reset): array {
+            $nativeLifecycle = function_exists('tensekai_snapshot_cleanup') && (new \ReflectionFunction('tensekai_snapshot_cleanup'))->isInternal();
+            if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,array $server) use ($kernel,$reset,$nativeLifecycle): array {
+                if ($nativeLifecycle) {
+                    if (!\tensekai_snapshot_cleanup(static function () use ($kernel,$reset): void {
+                        try { if ($reset !== null) $reset($kernel); }
+                        finally { $kernel->boot(); }
+                    })) throw new \RuntimeException('Native Symfony cleanup registration failed');
+                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,true);
+                }
                 try { return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server); }
                 finally {
                     try { if ($reset !== null) $reset($kernel); }
