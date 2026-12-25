@@ -11,6 +11,11 @@
   "require-dev": {
     "symfony/console": "8.2.*"
   },
+  "extra": {
+    "tensekai": {
+      "snapshot-abi": 1
+    }
+  },
   "autoload": {
     "psr-4": {
       "Tensekai\\Adapters\\Symfony\\": "src/"
