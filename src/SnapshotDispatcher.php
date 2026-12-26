@@ -86,6 +86,26 @@ final class SnapshotDispatcher
         }
         $response=$kernel->handle($request);
         if($detail){$handle=hrtime(true)-$t;$t=hrtime(true);}
+        if($response instanceof \Symfony\Component\HttpFoundation\StreamedResponse||
+           $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse){
+            $out=[];
+            foreach($response->headers->all() as $name=>$values)foreach($values as $value)$out[]=[$name,$value];
+            $empty=$request->isMethod('HEAD')||in_array($response->getStatusCode(),[204,205,304],true);
+            $started=false;$ok=true;
+            try{
+                if(!$empty&&function_exists('tensekai_snapshot_stream_requested')&&\tensekai_snapshot_stream_requested())
+                    $started=\tensekai_snapshot_stream_start($response->getStatusCode(),$out);
+                if($started){
+                    try{$response->sendContent();}catch(\Throwable $e){$ok=false;}
+                }
+            }finally{$kernel->terminate($request,$response);}
+            if($nativeShutdown){
+                $tail=\tensekai_snapshot_finalize_shutdown();
+                if($started&&$tail!==null&&$tail!=='')$ok=\tensekai_snapshot_stream_write($tail)&&$ok;
+            }
+            if($started){\tensekai_snapshot_stream_end($ok);return [$response->getStatusCode(),[],''];}
+            return $empty?[$response->getStatusCode(),$out,'']:[501,[],'Streaming route is not enabled'];
+        }
         $kernel->terminate($request,$response);
         if($detail){$terminate=hrtime(true)-$t;$resets=$resetCount ? $resetCount()-$before : 0;}
         $content=$response->getContent();
