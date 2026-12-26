@@ -68,6 +68,36 @@ final class Symfony
         return [$dispatcher, $baseline, $restore];
     }
 
+    /** Warm stock HTTP dispatch in a private router; no application listeners or controllers run. */
+    private static function warmNeutralDispatch(): void
+    {
+        $stack = new \Symfony\Component\HttpFoundation\RequestStack();
+        $events = new \Symfony\Component\EventDispatcher\EventDispatcher();
+        $routes = new \Symfony\Component\Routing\RouteCollection();
+        $routes->add('_tensekai_neutral', new \Symfony\Component\Routing\Route('/_tensekai_neutral', [
+            '_controller' => static fn() => new \Symfony\Component\HttpFoundation\JsonResponse(['neutral' => true]),
+        ], methods: ['GET']));
+        $context = new \Symfony\Component\Routing\RequestContext();
+        $matcher = new \Symfony\Component\Routing\Matcher\UrlMatcher($routes, $context);
+        $events->addSubscriber(new \Symfony\Component\HttpKernel\EventListener\RouterListener($matcher, $stack, $context));
+        $kernel = new \Symfony\Component\HttpKernel\HttpKernel($events,
+            new \Symfony\Component\HttpKernel\Controller\ControllerResolver(), $stack,
+            new \Symfony\Component\HttpKernel\Controller\ArgumentResolver());
+        $server = [
+            'REQUEST_METHOD'=>'GET', 'REQUEST_URI'=>'/_tensekai_neutral', 'QUERY_STRING'=>'',
+            'SERVER_PROTOCOL'=>'HTTP/1.1', 'SERVER_NAME'=>'localhost', 'SERVER_PORT'=>'80',
+            'HTTP_HOST'=>'localhost', 'REMOTE_ADDR'=>'127.0.0.1', 'HTTP_ACCEPT'=>'application/json',
+        ];
+        for ($i = 0; $i < 64; ++$i) {
+            [$status, , $content] = SnapshotDispatcher::dispatch($kernel,
+                'GET', '/_tensekai_neutral', '', [['accept', 'application/json']], null, $server);
+            if ($status !== 200 || $content !== '{"neutral":true}' || $stack->getCurrentRequest() !== null)
+                throw new \RuntimeException('Neutral Symfony dispatch failed');
+        }
+        unset($kernel, $events, $routes, $matcher, $stack, $context, $content, $status);
+        gc_collect_cycles();
+    }
+
     /** Warm mode requires audited kernel.reset services and application reset hook. */
     public static function serve(callable $factory, ?callable $reset = null): bool
     {
@@ -88,6 +118,7 @@ final class Symfony
             if ($container->has('router')) $container->get('router')->getMatcher();
             foreach ([ArgumentMetadataFactory::class, \Symfony\Component\HttpFoundation\JsonResponse::class] as $metadataClass)
                 (new \ReflectionClass($metadataClass))->getStaticProperties();
+            self::warmNeutralDispatch();
             $nativeLifecycle = function_exists('tensekai_snapshot_cleanup') && (new \ReflectionFunction('tensekai_snapshot_cleanup'))->isInternal();
             if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,array $server) use ($kernel,$reset,$nativeLifecycle): array {
                 if ($nativeLifecycle) {

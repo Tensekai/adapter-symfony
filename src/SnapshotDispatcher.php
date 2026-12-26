@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class SnapshotDispatcher
 {
-    public static function dispatch(\Symfony\Component\HttpKernel\Kernel $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null, ?array $serverMetadata=null, bool $nativeLifecycle=false):array{
+    public static function dispatch(\Symfony\Component\HttpKernel\HttpKernelInterface&\Symfony\Component\HttpKernel\TerminableInterface $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null, ?array $serverMetadata=null, bool $nativeLifecycle=false):array{
         $previous=null;
         if($serverMetadata===null){
             $server=['SERVER_PROTOCOL'=>'HTTP/1.1','SERVER_NAME'=>'localhost','SERVER_PORT'=>80,'HTTP_HOST'=>'localhost','REMOTE_ADDR'=>'127.0.0.1'];
