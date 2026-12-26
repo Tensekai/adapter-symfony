@@ -25,10 +25,10 @@ final class Http
         if ($start !== 0) self::$phases[$name] = hrtime(true) - $start;
     }
 
-    /** Prefer the public engine API; old native releases remain supported. */
+    /** Canonical Tensekai callback API. */
     private static function nativeFunctions(): ?array
     {
-        foreach ([['tensekai_once', 'tensekai_request'], ['phrunner_run_once', 'phrunner_on_request'], ['saker_run_once', 'saker_on_request']] as [$once, $onRequest]) {
+        foreach ([['tensekai_run_once', 'tensekai_on_request']] as [$once, $onRequest]) {
             if (function_exists($once) && function_exists($onRequest)
                 && (new \ReflectionFunction($once))->isInternal()
                 && (new \ReflectionFunction($onRequest))->isInternal()) {
@@ -82,7 +82,7 @@ final class Http
                     $result = self::dispatch($input, static fn(Request $request) => $handle($warm ? $resident : $factory(), $request), true, $direct);
                 } catch (\Throwable $error) {
                     // Do not log messages or request data from application exceptions.
-                    error_log('SAKER_NATIVE_ADAPTER_REJECTED phase=dispatch type='.get_class($error));
+                    error_log('TENSEKAI_NATIVE_ADAPTER_REJECTED phase=dispatch type='.get_class($error));
                     throw $error;
                 }
                 if (!is_int($result['status']) || $result['status'] < 200 || $result['status'] > 599 ||
@@ -115,7 +115,7 @@ final class Http
         $baseline = $nativeSapi ? headers_list() : [];
         if ($nativeSapi && (headers_sent() || ($baseline !== [] &&
             (!(bool)ini_get('expose_php') || $baseline !== ['X-Powered-By: PHP/'.PHP_VERSION])))) {
-            error_log('SAKER_NATIVE_ADAPTER_REJECTED phase=initial-sapi-headers');
+            error_log('TENSEKAI_NATIVE_ADAPTER_REJECTED phase=initial-sapi-headers');
             throw new \RuntimeException('Unexpected initial SAPI headers');
         }
         $server = $input['server'];
@@ -171,7 +171,7 @@ final class Http
             }
             if (ob_get_level() !== $level + 1 || ob_get_length() !== 0 ||
                 ($nativeSapi && headers_sent()) || headers_list() !== $baseline) {
-                if ($nativeSapi) error_log('SAKER_NATIVE_ADAPTER_REJECTED phase=unexpected-sapi-output');
+                if ($nativeSapi) error_log('TENSEKAI_NATIVE_ADAPTER_REJECTED phase=unexpected-sapi-output');
                 throw new \RuntimeException('Unexpected SAPI output; callback requires a buffered framework response');
             }
             $response->prepare($request);

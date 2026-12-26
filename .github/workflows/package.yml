@@ -1,7 +1,7 @@
 name: Symfony adapter package
 on:
   push:
-    branches: [main, integration/957c3e1-stage15-declared-streaming]
+    branches: [main, integration/957c3e1-stage15-declared-streaming, integration/canonical-namespace]
   workflow_dispatch:
 permissions:
   contents: read
