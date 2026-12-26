@@ -94,9 +94,11 @@ final class Symfony
             $canonical=function_exists('tensekai_snapshot_canonical_metadata')
                 && (new \ReflectionFunction('tensekai_snapshot_canonical_metadata'))->isInternal()
                 && \tensekai_snapshot_canonical_metadata();
-            $handler=static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset,$canonical):array {
+            $nativeShutdown=function_exists('tensekai_snapshot_finalize_shutdown')
+                && (new \ReflectionFunction('tensekai_snapshot_finalize_shutdown'))->isInternal();
+            $handler=static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset,$canonical,$nativeShutdown):array {
                 try {
-                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,$canonical);
+                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,$canonical,$nativeShutdown);
                 } finally {
                     if ($reset!==null) $reset($kernel);
                 }

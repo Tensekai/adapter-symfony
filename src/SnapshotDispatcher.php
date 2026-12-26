@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class SnapshotDispatcher
 {
-    public static function dispatch(\Symfony\Component\HttpKernel\Kernel $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null,?array $serverMetadata=null,bool $canonicalHeaders=false):array{
+    public static function dispatch(\Symfony\Component\HttpKernel\Kernel $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null,?array $serverMetadata=null,bool $canonicalHeaders=false,bool $nativeShutdown=false):array{
         $previous=null;
         if($serverMetadata===null){
             $server=['SERVER_PROTOCOL'=>'HTTP/1.1','SERVER_NAME'=>'localhost','SERVER_PORT'=>80,'HTTP_HOST'=>'localhost','REMOTE_ADDR'=>'127.0.0.1'];
@@ -35,13 +35,13 @@ final class SnapshotDispatcher
                 throw new \RuntimeException('Invalid snapshot request metadata');
             $contentType=$server['CONTENT_TYPE']??'';
             $type=$contentType===''?'':strtolower(trim(explode(';',$contentType,2)[0]));
-            if(str_starts_with($type,'multipart/')&&$type!=='multipart/form-data')return [415,[],''];
+            if(str_starts_with($type,'multipart/')&&$type!=='multipart/form-data'){if($nativeShutdown)\tensekai_snapshot_finalize_shutdown();return [415,[],''];}
             $query=[];
             if(($queryString=$server['QUERY_STRING']??'')!=='')parse_str($queryString,$query);
             $form=[];$files=[];
             if($type==='multipart/form-data'){
                 try {[$form,$files]=request_parse_body();}
-                catch (\RequestParseBodyException) {return [400,[],''];}
+                catch (\RequestParseBodyException) {if($nativeShutdown)\tensekai_snapshot_finalize_shutdown();return [400,[],''];}
                 // The native parser consumed the multipart input and owns
                 // all temporary files until the logical request completes.
                 $body='';
@@ -53,7 +53,7 @@ final class SnapshotDispatcher
                 $pair=explode('=',trim($part),2);
                 if(count($pair)!==2||$pair[0]==='')continue;
                 $name=str_replace(['.',' '],'_',rawurldecode($pair[0]));
-                if(str_contains($name,'['))return [501,[],''];
+                if(str_contains($name,'[')){if($nativeShutdown)\tensekai_snapshot_finalize_shutdown();return [501,[],''];}
                 if(!array_key_exists($name,$cookies))$cookies[$name]=rawurldecode($pair[1]);
             }
             $request=new Request($query,$form,[],$cookies,$files,$server,$body);
@@ -92,6 +92,11 @@ final class SnapshotDispatcher
         if(!is_string($content))throw new \RuntimeException('Streaming unsupported');
         $out=[];
         foreach($response->headers->all() as $name=>$values)foreach($values as $value)$out[]=[$name,$value];
+        if($nativeShutdown){
+            $tail=\tensekai_snapshot_finalize_shutdown();
+            if($tail!==null&&!$request->isMethod('HEAD')&&!in_array($response->getStatusCode(),[204,205,304],true))
+                $content.=$tail;
+        }
         return $detail?[$response->getStatusCode(),$out,$content,[$handle,$terminate,$resets]]:[$response->getStatusCode(),$out,$content];
         } finally {
             if($previous!==null)[$_SERVER,$_GET,$_POST,$_COOKIE,$_FILES,$_REQUEST]=$previous;
