@@ -69,8 +69,37 @@ final class Symfony
     }
 
     /** Warm mode requires audited kernel.reset services and application reset hook. */
-    public static function serve(callable $factory, ?callable $reset = null): bool
+    public static function serve(callable $factory, ?callable $reset = null, ?callable $neutralWarmup = null): bool
     {
+        if (getenv('TENSEKAI_RUNTIME_MODE',true)!=='classic' &&
+            function_exists('tensekai_snapshot_registration') &&
+            (new \ReflectionFunction('tensekai_snapshot_registration'))->isInternal() &&
+            function_exists('tensekai_snapshot_register') &&
+            (new \ReflectionFunction('tensekai_snapshot_register'))->isInternal() &&
+            \tensekai_snapshot_registration()) {
+            $kernel=$factory();
+            if (!$kernel instanceof Kernel) throw new \UnexpectedValueException('Expected Symfony kernel');
+            $kernel->boot();
+            $container=$kernel->getContainer();
+            if ($container->has('router')) {
+                $router=$container->get('router');
+                if ($router::class===\Symfony\Component\Routing\DependencyInjection\Router::class) $router->getMatcher();
+            }
+            if ($neutralWarmup!==null) $neutralWarmup($kernel);
+            $stack=$container->get('request_stack');
+            if (!$stack instanceof RequestStack||$stack->getCurrentRequest()!==null)
+                throw new \RuntimeException('Snapshot requires neutral Symfony request stack');
+            $kernel->boot();
+            gc_collect_cycles();
+            if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset):array {
+                try {
+                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server);
+                } finally {
+                    if ($reset!==null) $reset($kernel);
+                }
+            })) throw new \RuntimeException('Symfony snapshot registration failed');
+            return true;
+        }
         if (!Http::available()) return false;
         $warm = true;
         $nativeWarm = Http::nativeWarm();

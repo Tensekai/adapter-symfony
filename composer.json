@@ -18,5 +18,10 @@
   },
   "scripts": {
     "test": "@php tests/fallback.php"
+  },
+  "extra": {
+    "tensekai": {
+      "snapshot-abi": 1
+    }
   }
 }

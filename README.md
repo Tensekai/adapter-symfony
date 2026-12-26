@@ -25,3 +25,7 @@ Keep the generated files with the release and warm them again for each new
 release or cache configuration. The optional neutral-service prewarm for Isekai
 can load the matcher during boot. Deployment cache generation remains the
 responsibility of Symfony's console.
+
+## Snapshot entrypoint and explicit neutral initialization
+
+A qualified registered snapshot owner accepts the same Composer entrypoint. The optional third argument to `Symfony::serve($factory, $reset, $neutralWarmup)` is a developer-supplied read-only neutral initializer receiving the booted kernel. It runs before snapshot registration, never for Classic. Do not dispatch arbitrary real user routes or write external state. A failed startup prevents activation. Standard buffered requests retain their real HTTP metadata; the runtime owns mandatory restore and retirement.
