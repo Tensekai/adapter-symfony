@@ -96,7 +96,7 @@ final class Symfony
                 && \tensekai_snapshot_canonical_metadata();
             $handler=static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset,$canonical):array {
                 try {
-                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,$canonical);
+                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,$canonical,$canonical);
                 } finally {
                     if ($reset!==null) $reset($kernel);
                 }

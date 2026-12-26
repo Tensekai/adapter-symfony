@@ -11,7 +11,9 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class SnapshotDispatcher
 {
-    public static function dispatch(\Symfony\Component\HttpKernel\Kernel $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null,?array $serverMetadata=null,bool $canonicalHeaders=false):array{
+    public static function dispatch(\Symfony\Component\HttpKernel\Kernel $kernel, string $method,string $uri,string $body,array $headers, ?callable $resetCount=null,?array $serverMetadata=null,bool $canonicalHeaders=false,bool $nativeGlobalRestore=false):array{
+        if($nativeGlobalRestore&&(!$canonicalHeaders||!function_exists('tensekai_snapshot_registration')||!(new \ReflectionFunction('tensekai_snapshot_registration'))->isInternal()||\tensekai_snapshot_registration()))
+            throw new \RuntimeException('Native world restoration required');
         $previous=null;
         if($serverMetadata===null){
             $server=['SERVER_PROTOCOL'=>'HTTP/1.1','SERVER_NAME'=>'localhost','SERVER_PORT'=>80,'HTTP_HOST'=>'localhost','REMOTE_ADDR'=>'127.0.0.1'];
@@ -71,7 +73,7 @@ final class SnapshotDispatcher
                 foreach($headers as [$name,$value])$fields[strtolower($name)][]=$value;
                 foreach($fields as $name=>$values)$request->headers->set($name,$values);
             }
-            $previous=[$_SERVER,$_GET,$_POST,$_COOKIE,$_FILES,$_REQUEST];
+            if(!$nativeGlobalRestore)$previous=[$_SERVER,$_GET,$_POST,$_COOKIE,$_FILES,$_REQUEST];
             $_SERVER=$server;$_GET=$query;$_POST=$method==='POST'?$form:[];$_COOKIE=$cookies;$_FILES=$files;
             $_REQUEST=[];
             foreach(str_split(ini_get('request_order')?:ini_get('variables_order')) as $source){
