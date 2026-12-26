@@ -91,13 +91,18 @@ final class Symfony
                 throw new \RuntimeException('Snapshot requires neutral Symfony request stack');
             $kernel->boot();
             gc_collect_cycles();
-            if (!\tensekai_snapshot_register(static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset):array {
+            $canonical=function_exists('tensekai_snapshot_canonical_metadata')
+                && (new \ReflectionFunction('tensekai_snapshot_canonical_metadata'))->isInternal()
+                && \tensekai_snapshot_canonical_metadata();
+            $handler=static function(string $method,string $uri,string $body,array $headers,?array $server=null) use ($kernel,$reset,$canonical):array {
                 try {
-                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server);
+                    return SnapshotDispatcher::dispatch($kernel,$method,$uri,$body,$headers,null,$server,$canonical);
                 } finally {
                     if ($reset!==null) $reset($kernel);
                 }
-            })) throw new \RuntimeException('Symfony snapshot registration failed');
+            };
+            $registered=$canonical?\tensekai_snapshot_register($handler,true):\tensekai_snapshot_register($handler);
+            if(!$registered)throw new \RuntimeException('Symfony snapshot registration failed');
             return true;
         }
         if (!Http::available()) return false;
