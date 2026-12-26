@@ -1,0 +1,24 @@
+name: Symfony adapter package
+on:
+  push:
+    branches: [main, integration/957c3e1-stage15-declared-streaming]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer validate --strict && composer install --no-interaction --prefer-dist && composer test
+      - name: Compile routes and dispatch through the packaged adapter
+        run: |
+          set -euo pipefail
+          fixture=$(mktemp -d)
+          trap 'rm -rf -- "$fixture"' EXIT
+          php tests/route-cache.php compile "$fixture"
+          php tests/route-cache.php verify "$fixture"
