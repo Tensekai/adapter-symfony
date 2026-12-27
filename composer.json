@@ -1,15 +1,15 @@
 {
   "name": "tensekai/adapter-symfony",
-  "description": "Tensekai Symfony 8.2 integration",
+  "description": "Symfony integration for the Tensekai Isekai runtime",
   "type": "library",
   "license": "MIT",
   "require": {
-    "php": ">=8.5",
-    "symfony/framework-bundle": "8.2.*",
-    "symfony/http-foundation": "8.2.*"
+    "php": ">=8.1 <8.7",
+    "symfony/framework-bundle": "^5.4 || ^6.4 || ^7.4 || ^8.0",
+    "symfony/http-foundation": "^5.4 || ^6.4 || ^7.4 || ^8.0"
   },
   "require-dev": {
-    "symfony/console": "8.2.*"
+    "symfony/console": "^5.4 || ^6.4 || ^7.4 || ^8.0"
   },
   "autoload": {
     "psr-4": {
