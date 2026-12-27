@@ -1,4 +1,4 @@
-name: Symfony adapter compatibility candidate
+name: Symfony adapter compatibility
 on:
   push:
     branches: [main, integration/php-framework-compatibility]
@@ -16,15 +16,15 @@ jobs:
           - php: '8.1'
             frameworks: '5.4 6.4'
           - php: '8.2'
-            frameworks: '5.4 6.4'
+            frameworks: '5.4 6.4 7.4'
           - php: '8.3'
-            frameworks: '5.4 6.4'
+            frameworks: '5.4 6.4 7.4'
           - php: '8.4'
-            frameworks: '5.4 6.4'
+            frameworks: '5.4 6.4 7.4 8.1 8.2'
           - php: '8.5'
-            frameworks: '5.4 6.4'
+            frameworks: '5.4 6.4 7.4 8.1 8.2'
           - php: '8.6'
-            frameworks: '5.4 6.4'
+            frameworks: '5.4 6.4 7.4 8.1 8.2'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
