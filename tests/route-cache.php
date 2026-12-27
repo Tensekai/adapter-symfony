@@ -46,6 +46,9 @@ final class RouteCacheKernel extends Kernel
 [, $mode, $root] = $argv;
 $kernel = new RouteCacheKernel($root);
 if ($mode === 'compile') {
+    // Older MicroKernelTrait requires the standard skeleton's explicit bundle list.
+    if (!is_dir($root.'/config')) mkdir($root.'/config', 0777, true);
+    file_put_contents($root.'/config/bundles.php', '<?php return [\\Symfony\\Bundle\\FrameworkBundle\\FrameworkBundle::class => ["all" => true]];');
     $console = new Application($kernel);
     $console->setAutoExit(false);
     $input = new ArrayInput(['command' => 'cache:warmup']);
