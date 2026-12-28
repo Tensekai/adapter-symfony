@@ -60,3 +60,20 @@ streaming_routes = ["/events"]
 ~~~
 
 Classic needs no declaration. Static files are served directly by Tensekai. Requests cannot force streaming through a header; no re-execution after dispatch. See the [runtime manual](https://github.com/Tensekai/Tensekai/tree/main/docs/manual).
+
+## Exact Classic vs Isekai benchmark
+
+On frozen Tensekai core `94bfb2e3c7aabfb1c1f5734f1cc2419aa1bdbd44`, this exact adapter source `d5afea309e3e4d7c264597b12f523e22c8e990bc` was measured on GitHub Actions using PHP 8.5.14, two dedicated server CPUs, separate loader/database CPUs, C64 and four repetitions on each matched runner. Every response was checked; zero errors across these adapter measurements. SQL rows use +5 ms added database latency. Classic uses the ordinary request lifecycle; Isekai uses the eligible registered adapter. NoSQL = no database access. Compare within each row, not across runner instances. [Exact CI](https://github.com/Tensekai/Tensekai/actions/runs/52237442682) · [Full metrics and methodology](https://github.com/Tensekai/Tensekai/blob/main/docs/benchmark-evidence/2026-12-28/FINAL-MATCHED.md). Numeric RPS are validated successful responses, PSS in MiB.
+
+| Workload | Classic RPS | Isekai RPS | Isekai / Classic | Classic PSS | Isekai PSS | Classic p99 (ms) | Isekai p99 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| mysql Read +5 ms | 349 | 🟢 2,725 | 7.81× | 60.0 | 342.6 | 188.25 | 30.23 |
+| mysql Search +5 ms | 342 | 🟢 2,521 | 7.37× | 60.2 | 345.3 | 191.90 | 33.53 |
+| mysql CRUD +5 ms | 74 | 🟢 1,018 | 13.85× | 60.5 | 346.9 | 888.48 | 80.67 |
+| No SQL | 1,531 | 🟢 9,788 | 6.39× | 58.0 | 329.1 | 46.85 | 9.31 |
+| postgres Read +5 ms | 363 | 🟢 3,094 | 8.52× | 60.4 | 341.6 | 180.22 | 23.24 |
+| postgres Search +5 ms | 359 | 🟢 2,975 | 8.28× | 60.8 | 343.6 | 182.97 | 29.27 |
+| postgres CRUD +5 ms | 109 | 🟢 1,708 | 15.65× | 60.9 | 344.2 | 597.83 | 44.82 |
+
+This is an exact candidate measurement, not a throughput guarantee or universal security certification. Public stable release and registry publication are separate milestones.
+
