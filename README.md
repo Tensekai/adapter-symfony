@@ -77,3 +77,51 @@ On frozen Tensekai core `94bfb2e3c7aabfb1c1f5734f1cc2419aa1bdbd44`, this exact a
 
 This is an exact candidate measurement, not a throughput guarantee or universal security certification. Public stable release and registry publication are separate milestones.
 
+## Matched comparisons with other servers
+
+These are the exact published successful requests per second from the final matched matrix, not estimates or results from the paired Classic/Isekai table above. PHP 8.5.14, C64, four counterbalanced repetitions, two server CPUs, separate load and database CPUs. Compare each row only within its actual job. Additional database latency is imposed by the fixture. Green = highest of the listed arms; red = lower; ⚠ = comparator errors reported in the artifact; dash = not measured.
+
+### Classic
+
+| Framework | Workload | DB delay | Tensekai | Nginx/FPM | Apache/FPM | FrankenPHP Classic |
+|---|---|---|---:|---:|---:|---:|
+| Symfony | No SQL | — | 🟢 3,028 | 2,629 | 2,286 | 2,713 |
+| Symfony | mysql Read | 5 ms | 🟢 343 | 146 | 145 | 144 |
+| Symfony | mysql Search | 5 ms | 🟢 336 | 145 | 143 | 142 |
+| Symfony | mysql CRUD | 5 ms | 🟢 74 | 57 | 57 ⚠ | 57 |
+| Symfony | postgres Read | 5 ms | 🟢 339 | 113 | 114 | 112 |
+| Symfony | postgres Search | 5 ms | 🟢 333 | 112 | 113 | 112 |
+| Symfony | postgres CRUD | 5 ms | 🟢 104 | 65 | 64 | 63 |
+
+### Isekai
+
+| Framework | Workload | DB delay | Tensekai | FrankenPHP Worker | RoadRunner |
+|---|---|---|---:|---:|---:|
+| Symfony | No SQL | — | 🟢 26,966 | 10,601 | — |
+| Symfony | mysql Read | 0.5 ms | 🟢 4,142 | 1,240 | — |
+| Symfony | mysql Search | 0.5 ms | 🟢 3,711 | 1,177 | — |
+| Symfony | mysql CRUD | 0.5 ms | 🟢 1,880 | 488 | — |
+| Symfony | mysql Read | 1 ms | 🟢 2,703 | 695 | — |
+| Symfony | mysql Search | 1 ms | 🟢 2,536 | 680 | — |
+| Symfony | mysql CRUD | 1 ms | 🟢 1,139 | 199 | — |
+| Symfony | mysql Read | 2 ms | 🟢 4,211 | 374 | — |
+| Symfony | mysql Search | 2 ms | 🟢 3,694 | 370 | — |
+| Symfony | mysql CRUD | 2 ms | 🟢 1,773 | 145 | — |
+| Symfony | mysql Read | 5 ms | 🟢 3,166 | 154 | — |
+| Symfony | mysql Search | 5 ms | 🟢 2,899 | 151 | — |
+| Symfony | mysql CRUD | 5 ms | 🟢 1,069 | 59 | — |
+| Symfony | postgres Read | 0.5 ms | 🟢 2,524 | 175 | — |
+| Symfony | postgres Search | 0.5 ms | 🟢 2,364 | 157 | — |
+| Symfony | postgres CRUD | 0.5 ms | 🟢 1,477 | 145 | — |
+| Symfony | postgres Read | 1 ms | 🟢 2,588 | 194 | — |
+| Symfony | postgres Search | 1 ms | 🟢 2,475 | 175 | — |
+| Symfony | postgres CRUD | 1 ms | 🟢 1,682 | 153 | — |
+| Symfony | postgres Read | 2 ms | 🟢 4,591 | 210 | — |
+| Symfony | postgres Search | 2 ms | 🟢 4,311 | 197 | — |
+| Symfony | postgres CRUD | 2 ms | 🟢 2,980 | 129 | — |
+| Symfony | postgres Read | 5 ms | 🟢 3,031 | 113 | — |
+| Symfony | postgres Search | 5 ms | 🟢 2,887 | 113 | — |
+| Symfony | postgres CRUD | 5 ms | 🟢 1,606 | 64 | — |
+
+[Primary matched CI](https://github.com/Tensekai/Tensekai/actions/runs/52237442682) · [Exact raw evidence and methodology](https://github.com/Tensekai/Tensekai/blob/main/docs/benchmark-evidence/2026-12-28/FINAL-MATCHED.md).
+
