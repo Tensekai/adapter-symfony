@@ -14,9 +14,9 @@ The PHP 8.5 matched comparison resolved framework-bundle 5.4.59, 6.4.53, 7.4.27,
 
 These are tested series and exact resolved dependency locks, not a claim that every historical patch is safe. PHP security maintenance and framework support windows are separate from technical compatibility. PHP 8.1 is upstream EOL. Do not use an EOL runtime for an internet-facing deployment. Composer's PHP and framework constraints are installation constraints, not a substitute for the tested combinations.
 
-Evidence: [PHP 8.1–8.4 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52128117502), [PHP 8.5 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52120289997), [PHP 8.6 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52124446507), [consolidated core gate](https://github.com/Tensekai/Tensekai/actions/runs/52128318792), [same-runner series comparison](https://github.com/Tensekai/Tensekai/actions/runs/52124669013). See the [qualification report](https://github.com/Tensekai/Tensekai/blob/main/docs/manual/php-qualification-checkpoint.md). Stable package publication remains a separate milestone.
+Evidence: [PHP 8.1–8.4 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52128117502), [PHP 8.5 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52120289997), [PHP 8.6 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52124446507), [consolidated core gate](https://github.com/Tensekai/Tensekai/actions/runs/52128318792), [same-runner series comparison](https://github.com/Tensekai/Tensekai/actions/runs/52124669013). See the [qualification report](https://github.com/Tensekai/Tensekai/blob/main/docs/manual/php-qualification-checkpoint.md). Version v0.3.0 is available on [Packagist](https://packagist.org/packages/tensekai/adapter-symfony).
 
-Install `tensekai/adapter-symfony` with Composer using the approved version from this repository. Create case-sensitive `Madosho` in the private application root (not the public directory):
+Install the public stable package with `composer require tensekai/adapter-symfony:^0.3`. Create case-sensitive `Madosho` in the private application root (not the public directory):
 
 ~~~toml
 isekai = true
@@ -75,7 +75,7 @@ On frozen Tensekai core `94bfb2e3c7aabfb1c1f5734f1cc2419aa1bdbd44`, this exact a
 | postgres Search +5 ms | 359 | 🟢 2,975 | 8.28× | 60.8 | 343.6 | 182.97 | 29.27 |
 | postgres CRUD +5 ms | 109 | 🟢 1,708 | 15.65× | 60.9 | 344.2 | 597.83 | 44.82 |
 
-This is an exact candidate measurement, not a throughput guarantee or universal security certification. Public stable release and registry publication are separate milestones.
+This is an exact candidate measurement, not a throughput guarantee or universal security certification. The adapter is published on Packagist; this benchmark does not claim universal application compatibility.
 
 ## Matched comparisons with other servers
 
