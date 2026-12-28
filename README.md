@@ -22,13 +22,65 @@ Install the public stable package with `composer require tensekai/adapter-symfon
 isekai = true
 ~~~
 
-The following is the adapter declaration, not a complete Symfony Runtime front controller. Standard Runtime recipes use vendor/autoload_runtime.php; the snapshot inspector recognizes specific forms of vendor/autoload.php. Inserting a single line in the stock entrypoint is not enough to prove Isekai admission. Complete recipes are being validated on fresh Composer projects. Preserve Classic until the actual worker activation marker has been confirmed:
+### Complete standard Symfony front controller
+
+A new standard Symfony project using the public v0.3.0 adapter and the signed PHP 8.5.14 runtime passed 65 synthetic identity requests per mode (Classic and Isekai) for Symfony 5.4, 6.4, 7.4 and 8.2, including actual snapshot admission. [5.4/7.4 jobs](https://github.com/Tensekai/Tensekai/actions/runs/52323812670) · [6.4/8.2 jobs](https://github.com/Tensekai/Tensekai/actions/runs/52324345675). Fresh Symfony 8.1 is still under investigation: the compiled router itself fails in the PHP CLI fixture, before native HTTP admission. Do not infer all stock recipes from the older framework-fixture matrix.
+
+For a standard skeleton using Symfony Dotenv, back up and replace the application's `public/index.php` (the private root contains `composer.json`, `vendor/`, `src/` and `.env`). Do not require `vendor/autoload_runtime.php` again after using this explicit kernel lifecycle:
 
 ~~~php
-if (\Tensekai\Adapters\Symfony\Symfony::serve(static fn () => new \App\Kernel('prod', false))) return;
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/vendor/autoload.php';
+
+$factory = static function () {
+    (new \Symfony\Component\Dotenv\Dotenv())->bootEnv(dirname(__DIR__).'/.env');
+    $environment = $_SERVER['APP_ENV'] ?? $_ENV['APP_ENV'] ?? 'prod';
+    $debug = filter_var($_SERVER['APP_DEBUG'] ?? $_ENV['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOL);
+    return new \App\Kernel($environment, $debug);
+};
+
+if (\Tensekai\Adapters\Symfony\Symfony::serve($factory)) return;
+
+$kernel = $factory();
+$request = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
+$response = $kernel->handle($request);
+$response->send();
+$kernel->terminate($request, $response);
 ~~~
 
-Keep the normal Symfony front controller for Classic; verify environment, debug settings, boot and terminate behavior. An HTTP 200 alone is not evidence of Isekai activation. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. The unified registered runtime has separate native session, multipart, shutdown and declared streaming qualification. New middleware, session drivers, native-resource and extension combinations still require application-level validation. Use Classic for otherwise incompatible applications. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
+Prepare the production cache in a staged private application directory using the matching PHP CLI and your qualified extensions. For the standard APT installation, the bundled CLI is `/usr/lib/tensekai/php-cli`. Replace the example path with an actual ordinary GET route in your application:
+
+~~~sh
+PHP_CLI=/usr/lib/tensekai/php-cli
+APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console cache:clear --no-warmup
+APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console cache:warmup
+APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console router:match /your-route --method=GET
+~~~
+
+For 6.4 and 8.2, the verified fixture additionally used the actual container router before HTTP startup, because `router:match` can use a tracing matcher. Use a temporary private `warm-router.php` next to `composer.json`, not in `public/`. This runs route matching only, not a controller.
+
+~~~php
+<?php
+require __DIR__.'/vendor/autoload.php';
+(new \Symfony\Component\Dotenv\Dotenv())->bootEnv(__DIR__.'/.env');
+$kernel = new \App\Kernel('prod', false);
+$kernel->boot();
+$router = $kernel->getContainer()->get('router');
+$request = \Symfony\Component\HttpFoundation\Request::create('http://localhost'.$argv[1], 'GET');
+$router->getContext()->fromRequest($request);
+$match = $router->matchRequest($request);
+echo $match['_route'], PHP_EOL;
+$kernel->shutdown();
+~~~
+
+~~~sh
+APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" warm-router.php /your-route
+~~~
+
+Use the actual route authority/scheme if your app has host-specific requirements. Confirm a match, remove the temporary script, and retain the generated cache with that deployment. Activate Isekai only after verifying real application lifecycle and the `TENSEKAI_CORE_DEFAULT_ACTIVE source=registered-snapshot` marker; otherwise leave `isekai = false`.
+
+The explicit fallback above retains Symfony's normal Classic kernel handle/send/terminate lifecycle; verify environment, debug settings and boot behavior. An HTTP 200 alone is not evidence of Isekai activation. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. The unified registered runtime has separate native session, multipart, shutdown and declared streaming qualification. New middleware, session drivers, native-resource and extension combinations still require application-level validation. Use Classic for otherwise incompatible applications. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
 
 The Composer package is the authoritative adapter. The package CI checks identity, cookies, headers and repeatable Isekai reuse. The [unified checkpoint](https://github.com/Tensekai/Tensekai/releases/tag/v0.3.0-rc.1) and its [actual package lifecycle CI](https://github.com/Tensekai/Tensekai/actions/runs/51961190056) separately qualify the real engine. A diagnostic benchmark probe is not a production substitute. MIT attribution retained.
 
