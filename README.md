@@ -22,13 +22,13 @@ Install the public stable package with `composer require tensekai/adapter-symfon
 isekai = true
 ~~~
 
-For a qualified application, register the adapter immediately after Composer autoload and before the normal Symfony front controller's lifecycle:
+The following is the adapter declaration, not a complete Symfony Runtime front controller. Standard Runtime recipes use vendor/autoload_runtime.php; the snapshot inspector recognizes specific forms of vendor/autoload.php. Inserting a single line in the stock entrypoint is not enough to prove Isekai admission. Complete recipes are being validated on fresh Composer projects. Preserve Classic until the actual worker activation marker has been confirmed:
 
 ~~~php
 if (\Tensekai\Adapters\Symfony\Symfony::serve(static fn () => new \App\Kernel('prod', false))) return;
 ~~~
 
-Keep the normal Symfony front controller for Classic. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. The unified registered runtime has separate native session, multipart, shutdown and declared streaming qualification. New middleware, session drivers, native-resource and extension combinations still require application-level validation. Use Classic for otherwise incompatible applications. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
+Keep the normal Symfony front controller for Classic; verify environment, debug settings, boot and terminate behavior. An HTTP 200 alone is not evidence of Isekai activation. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. The unified registered runtime has separate native session, multipart, shutdown and declared streaming qualification. New middleware, session drivers, native-resource and extension combinations still require application-level validation. Use Classic for otherwise incompatible applications. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
 
 The Composer package is the authoritative adapter. The package CI checks identity, cookies, headers and repeatable Isekai reuse. The [unified checkpoint](https://github.com/Tensekai/Tensekai/releases/tag/v0.3.0-rc.1) and its [actual package lifecycle CI](https://github.com/Tensekai/Tensekai/actions/runs/51961190056) separately qualify the real engine. A diagnostic benchmark probe is not a production substitute. MIT attribution retained.
 
