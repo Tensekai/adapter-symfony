@@ -16,7 +16,7 @@ These are tested series and exact resolved dependency locks, not a claim that ev
 
 Evidence: [PHP 8.1–8.4 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52128117502), [PHP 8.5 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52120289997), [PHP 8.6 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52124446507), [consolidated core gate](https://github.com/Tensekai/Tensekai/actions/runs/52128318792), [same-runner series comparison](https://github.com/Tensekai/Tensekai/actions/runs/52124669013). See the [qualification report](https://github.com/Tensekai/Tensekai/blob/main/docs/manual/php-qualification-checkpoint.md). Version v0.3.0 is available on [Packagist](https://packagist.org/packages/tensekai/adapter-symfony).
 
-Install the public stable package with `composer require tensekai/adapter-symfony:^0.3`. Create case-sensitive `Madosho` in the private application root (not the public directory):
+In a new staged release directory, install the public stable package with `composer require tensekai/adapter-symfony:^0.3 --no-scripts`. For subsequent installs, `composer install --no-scripts` avoids warming the production cache before all routes and configuration are staged. Create case-sensitive `Madosho` in the private application root (not the public directory):
 
 ~~~toml
 isekai = true
@@ -24,7 +24,7 @@ isekai = true
 
 ### Complete standard Symfony front controller
 
-A new standard Symfony project using the public v0.3.0 adapter and the signed PHP 8.5.14 runtime passed 65 synthetic identity requests per mode (Classic and Isekai) for Symfony 5.4, 6.4, 7.4 and 8.2, including actual snapshot admission. [5.4/7.4 jobs](https://github.com/Tensekai/Tensekai/actions/runs/52323812670) · [6.4/8.2 jobs](https://github.com/Tensekai/Tensekai/actions/runs/52324345675). Fresh Symfony 8.1 is still under investigation: the compiled router itself fails in the PHP CLI fixture, before native HTTP admission. Do not infer all stock recipes from the older framework-fixture matrix.
+Fresh standard Symfony skeletons using the public v0.3.0 adapter and the signed PHP 8.5.14 runtime passed 65 synthetic identity requests per mode (Classic and Isekai) for all five qualified series: 5.4, 6.4, 7.4, 8.1 and 8.2. [Clean staged-project matrix](https://github.com/Tensekai/Tensekai/actions/runs/52328190779). This is the exact CLI and native admission recipe tested, not a guarantee for arbitrary custom applications or all historical patches.
 
 For a standard skeleton using Symfony Dotenv, back up and replace the application's `public/index.php` (the private root contains `composer.json`, `vendor/`, `src/` and `.env`). Do not require `vendor/autoload_runtime.php` again after using this explicit kernel lifecycle:
 
@@ -49,7 +49,7 @@ $response->send();
 $kernel->terminate($request, $response);
 ~~~
 
-Prepare the production cache in a staged private application directory using the matching PHP CLI and your qualified extensions. For the standard APT installation, the bundled CLI is `/usr/lib/tensekai/php-cli`. Replace the example path with an actual ordinary GET route in your application:
+Prepare the production cache in a fresh staged private application directory using the matching PHP CLI and your qualified extensions. Do not copy or share an earlier release's generated `var/cache/prod` directory. Composer auto-scripts can warm an empty router before routes have been defined, and a same-second cache clear can retain that matcher. The verified fresh-project procedure starts with no prior production cache; never delete a live/shared cache. Complete route definitions and configuration before warming. For the standard APT installation, the bundled CLI is `/usr/lib/tensekai/php-cli`. Replace the example path with an actual ordinary GET route in your application:
 
 ~~~sh
 PHP_CLI=/usr/lib/tensekai/php-cli
@@ -58,7 +58,7 @@ APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console cache:warmup
 APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console router:match /your-route --method=GET
 ~~~
 
-For 6.4 and 8.2, the verified fixture additionally used the actual container router before HTTP startup, because `router:match` can use a tracing matcher. Use a temporary private `warm-router.php` next to `composer.json`, not in `public/`. This runs route matching only, not a controller.
+For all five tested series, the verified clean-staging fixture additionally used the actual container router before HTTP startup, because `router:match` can use a tracing matcher. Use a temporary private `warm-router.php` next to `composer.json`, not in `public/`. This runs route matching only, not a controller.
 
 ~~~php
 <?php
