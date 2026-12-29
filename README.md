@@ -24,7 +24,7 @@ isekai = true
 
 ### Complete standard Symfony front controller
 
-Fresh standard Symfony skeletons using the public v0.3.0 adapter and the signed PHP 8.5.14 runtime passed 65 synthetic identity requests per mode (Classic and Isekai) for all five qualified series: 5.4, 6.4, 7.4, 8.1 and 8.2. [Clean staged-project matrix](https://github.com/Tensekai/Tensekai/actions/runs/52328190779). This is the exact CLI and native admission recipe tested, not a guarantee for arbitrary custom applications or all historical patches.
+Fresh standard Symfony skeletons using the public v0.3.0 adapter and the signed PHP 8.5.14 runtime passed 65 synthetic identity requests per mode (Classic and Isekai) for all five qualified series: 5.4, 6.4, 7.4, 8.1 and 8.2. [Clean staged-project matrix without an extra router script](https://github.com/Tensekai/Tensekai/actions/runs/52437919874). This is the exact CLI and native admission recipe tested, not a guarantee for arbitrary custom applications or all historical patches.
 
 For a standard skeleton using Symfony Dotenv, back up and replace the application's `public/index.php` (the private root contains `composer.json`, `vendor/`, `src/` and `.env`). Do not require `vendor/autoload_runtime.php` again after using this explicit kernel lifecycle:
 
@@ -58,27 +58,7 @@ APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console cache:warmup
 APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" bin/console router:match /your-route --method=GET
 ~~~
 
-For all five tested series, the verified clean-staging fixture additionally used the actual container router before HTTP startup, because `router:match` can use a tracing matcher. Use a temporary private `warm-router.php` next to `composer.json`, not in `public/`. This runs route matching only, not a controller.
-
-~~~php
-<?php
-require __DIR__.'/vendor/autoload.php';
-(new \Symfony\Component\Dotenv\Dotenv())->bootEnv(__DIR__.'/.env');
-$kernel = new \App\Kernel('prod', false);
-$kernel->boot();
-$router = $kernel->getContainer()->get('router');
-$request = \Symfony\Component\HttpFoundation\Request::create('http://localhost'.$argv[1], 'GET');
-$router->getContext()->fromRequest($request);
-$match = $router->matchRequest($request);
-echo $match['_route'], PHP_EOL;
-$kernel->shutdown();
-~~~
-
-~~~sh
-APP_ENV=prod APP_DEBUG=0 "$PHP_CLI" warm-router.php /your-route
-~~~
-
-Use the actual route authority/scheme if your app has host-specific requirements. Confirm a match, remove the temporary script, and retain the generated cache with that deployment. Activate Isekai only after verifying real application lifecycle and the `TENSEKAI_CORE_DEFAULT_ACTIVE source=registered-snapshot` marker; otherwise leave `isekai = false`.
+No additional PHP router file or temporary preflight script is needed. The exact no-script qualification passed all five series on the signed runtime with the normal console cache preparation above. Confirm the actual route match; retain the generated cache with that deployment. Activate Isekai only after verifying real application lifecycle and the `TENSEKAI_CORE_DEFAULT_ACTIVE source=registered-snapshot` marker; otherwise leave `isekai = false`.
 
 The explicit fallback above retains Symfony's normal Classic kernel handle/send/terminate lifecycle; verify environment, debug settings and boot behavior. An HTTP 200 alone is not evidence of Isekai activation. Native registration is admitted by Tensekai's internal API, not HTTP headers. No request is replayed after callback dispatch. The unified registered runtime has separate native session, multipart, shutdown and declared streaming qualification. New middleware, session drivers, native-resource and extension combinations still require application-level validation. Use Classic for otherwise incompatible applications. The optional reset callback runs before the framework service reset, request-stack and neutral registry restoration. The native engine still owns Zend/K128, rollback, cancellation and drain.
 
