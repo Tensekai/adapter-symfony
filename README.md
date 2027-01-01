@@ -2,6 +2,8 @@
 
 Official independent Composer adapter connecting Symfony to Tensekai's isolated Isekai runtime. One implementation supports the qualified framework series; Classic remains the ordinary framework lifecycle.
 
+Tensekai release status and security scope: [beta evaluation](https://github.com/Tensekai/Tensekai/blob/main/docs/manual/release-security-review.md). Compatibility qualification is not independent security certification.
+
 ## Compatibility qualification
 
 | Framework series | PHP minors tested in native Tensekai Classic and Isekai |
@@ -12,11 +14,11 @@ Official independent Composer adapter connecting Symfony to Tensekai's isolated 
 
 The PHP 8.5 matched comparison resolved framework-bundle 5.4.59, 6.4.53, 7.4.27, 8.1.15 and 8.2.2. Symfony 8.0 could not be qualified because Composer blocked vulnerable dependency versions. We do not bypass advisories.
 
-These are tested series and exact resolved dependency locks, not a claim that every historical patch is safe. PHP security maintenance and framework support windows are separate from technical compatibility. PHP 8.1 is upstream EOL. Do not use an EOL runtime for an internet-facing deployment. Composer's PHP and framework constraints are installation constraints, not a substitute for the tested combinations.
+These are tested series and exact resolved dependency locks, not a claim that every historical patch is safe. PHP security maintenance and framework support windows are separate from technical compatibility. PHP 8.1 and 8.2 are upstream EOL as of 1 January 2027 ([PHP support policy](https://www.php.net/supported-versions.php)). Do not use an EOL runtime for an internet-facing deployment. Composer's PHP and framework constraints are installation constraints, not a substitute for the tested combinations.
 
 Evidence: [PHP 8.1–8.4 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52128117502), [PHP 8.5 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52120289997), [PHP 8.6 PGO](https://github.com/Tensekai/Tensekai/actions/runs/52124446507), [consolidated core gate](https://github.com/Tensekai/Tensekai/actions/runs/52128318792), [same-runner series comparison](https://github.com/Tensekai/Tensekai/actions/runs/52124669013). See the [qualification report](https://github.com/Tensekai/Tensekai/blob/main/docs/manual/php-qualification-checkpoint.md). Version v0.3.0 is available on [Packagist](https://packagist.org/packages/tensekai/adapter-symfony).
 
-In a new staged release directory, install the public stable package with `composer require tensekai/adapter-symfony:^0.3 --no-scripts`. For subsequent installs, `composer install --no-scripts` avoids warming the production cache before all routes and configuration are staged. Create case-sensitive `Madosho` in the private application root (not the public directory):
+In a new staged release directory, install the published Composer package with `composer require tensekai/adapter-symfony:^0.3 --no-scripts`. For subsequent installs, `composer install --no-scripts` avoids warming the production cache before all routes and configuration are staged. Create case-sensitive `Madosho` in the private application root (not the public directory):
 
 ~~~toml
 isekai = true
